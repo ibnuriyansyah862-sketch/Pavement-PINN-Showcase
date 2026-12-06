@@ -332,6 +332,8 @@ export interface V5Case {
   mergedIntoCaseId: string | null;
   warrantyFlag: boolean;
   note: string | null;
+  /** Street, area and city from the reporting device's map lookup (road level, no house number). Shown on the complaint letter. */
+  addressLabel?: string | null;
   flags: V5Flag[];
   pinnRun: V5PinnRun | null;
   /** Latest fair-cost output (06 §9). Every run is also an event; older runs stay in the log. */

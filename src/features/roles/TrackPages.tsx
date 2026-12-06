@@ -112,7 +112,10 @@ export function TrackPage({ code }: { code: string }) {
       {data.complaintDraftAvailable && (
         <Card title={data.handledBy && !data.handledBy.connected ? 'Kirim aduan ke SP4N-LAPOR!' : 'Belum ditangani lebih dari 14 hari'} testId="v5-complaint">
           <p>Anda bisa mengunduh draf pengaduan untuk SP4N-LAPOR! atau Ombudsman. Tidak ada yang terkirim otomatis.</p>
-          <a className="v5-btn" href={apiUrl(`/api/v5/public/track/${encodeURIComponent(code)}/complaint-draft`)} data-testid="v5-complaint-link">Unduh draf</a>
+          <div className="v5-row">
+            <a className="v5-btn v5-btn-primary" href={apiUrl(`/api/v5/public/track/${encodeURIComponent(code)}/complaint-draft.pdf`)} data-testid="v5-complaint-pdf">Unduh draf (PDF)</a>
+            <a className="v5-btn" href={apiUrl(`/api/v5/public/track/${encodeURIComponent(code)}/complaint-draft`)} data-testid="v5-complaint-link">Versi teks</a>
+          </div>
         </Card>
       )}
 

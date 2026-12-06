@@ -35,14 +35,14 @@ const call = async (url: string, opts: { token?: string; body?: unknown } = {}) 
 
 const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64')}`;
 
-async function report(at: { lat: number; lon: number }) {
+async function report(at: { lat: number; lon: number }, extra: Record<string, unknown> = {}) {
   const image = JPEG;
   const capturedAt = new Date().toISOString();
   const evidenceDigest = createHash('sha256').update(Buffer.from(image.split(',')[1], 'base64')).digest('hex');
   const { nonce } = (await call('/api/v5/capture/nonce', { token: device, body: { action: 'OVERVIEW', evidenceDigest } })).body.data;
   const shot = await call('/api/v5/evidence', { token: device, body: { nonce, image, kind: 'OVERVIEW', gps: { ...at, accuracyM: 8, speedMps: 0 }, motionSamples: 1, clientTime: capturedAt } });
   assert.equal(shot.status, 200, JSON.stringify(shot.body));
-  const made = await call('/api/v5/cases', { token: device, body: { ...at, accuracyM: 8, evidenceIds: [shot.body.data.id], locationSource: 'device_gps', locationCapturedAt: capturedAt, locationConfirmation: { confirmed: true, at: new Date().toISOString() } } });
+  const made = await call('/api/v5/cases', { token: device, body: { ...at, accuracyM: 8, evidenceIds: [shot.body.data.id], locationSource: 'device_gps', locationCapturedAt: capturedAt, locationConfirmation: { confirmed: true, at: new Date().toISOString() }, ...extra } });
   assert.equal(made.status, 200, JSON.stringify(made.body));
   return made.body.data;
 }
@@ -92,7 +92,7 @@ test('a report in Karawang lands in the Karawang inbox', async () => {
 });
 
 test('an agency not connected: public case, a LAPOR! draft at once, and in no inbox', async () => {
-  const made = await report(JAKSEL);
+  const made = await report(JAKSEL, { addressLabel: '<b>Jalan Uji</b>, Kebayoran, Jakarta Selatan', note: 'Teridentifikasi lubang pada permukaan jalan (deteksi AI, 1 temuan).', classGuess: 'POTHOLE', sizeBand: 'M' });
   assert.equal(made.handledBy.connected, false);
   assert.match(made.handledBy.name, /Jakarta Selatan|Satuan Pelaksana/);
   for (const who of ['jaktim', 'karawang']) assert.equal((await inbox(who)).some((c) => c.publicCode === made.publicCode), false);
@@ -103,6 +103,11 @@ test('an agency not connected: public case, a LAPOR! draft at once, and in no in
   assert.equal(draft.status, 200);
   assert.match(draft.body, /SP4N-LAPOR!/);
   assert.match(draft.body, /bukan tuduhan/);
+  const pdf = await fetch(`${base}/api/v5/public/track/${made.publicCode}/complaint-draft.pdf`);
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.match(pdf.headers.get('content-disposition') ?? '', /draf-pengaduan-.+\.pdf/);
+  assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
   assert.ok((await call('/api/v5/public/cases')).body.data.some((c: any) => c.publicCode === made.publicCode), 'it stays on the public map');
 });
 
@@ -110,6 +115,7 @@ test('a connected agency has no complaint draft before 30 days', async () => {
   const made = await report(JAKTIM);
   assert.equal((await call(`/api/v5/public/track/${made.publicCode}`)).body.data.complaintDraftAvailable, false);
   assert.equal((await call(`/api/v5/public/track/${made.publicCode}/complaint-draft`)).status, 409);
+  assert.equal((await call(`/api/v5/public/track/${made.publicCode}/complaint-draft.pdf`)).status, 409);
 });
 
 test('low confidence: the OM confirms ownership, and a decree is required', async () => {

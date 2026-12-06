@@ -30,7 +30,7 @@ import { canonicalize, sha256Hex, type ChainEvent, type ChainId } from './chain'
 import { V5Store, type IssuedDocument } from './store';
 import { RoadRegistry, parseCsv, type RoutingDecision } from './routing';
 import { CaptureService, analyseTrace, isCaptureFailure } from './capture';
-import { buildPlaceholders, documentVerifyUrl, htmlToPdf, qrFor, renderTemplate, reportProblems } from './documents';
+import { buildComplaintPlaceholders, buildPlaceholders, COMPLAINT_TEMPLATE_REL, documentVerifyUrl, htmlToPdf, qrFor, renderTemplate, reportProblems, trackPageUrl } from './documents';
 import { inclusionProof, merkleRoot } from './merkle';
 import { readReferenceCsv, referenceStatus } from '../runtime/referenceData';
 import { anchorCheckpoint, registerTransparencyRoutes } from './transparency';
@@ -687,7 +687,10 @@ export function registerV5Routes(router: Router, options: V5Options): V5Runtime 
     // anything else is stored as "not given" rather than refusing the report.
     const classGuess = typeof body.classGuess === 'string' && /^[A-Z][A-Z_]{2,39}$/.test(body.classGuess) ? body.classGuess : null;
     const sizeBand = typeof body.sizeBand === 'string' && ['S', 'M', 'L', 'T1', 'T2', 'T3'].includes(body.sizeBand) ? body.sizeBand : null;
-    const submit = store.apply({ ...c0, note }, { action: 'SUBMIT', evidence: claimed.refs, classGuess, sizeBand, trace }, actor, now, 0);
+    // Road-level address from the device's map lookup: kept short, plain text, neutral words only.
+    const addressRaw = typeof body.addressLabel === 'string' ? body.addressLabel.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    const addressLabel = addressRaw && bannedWordsIn(addressRaw).length === 0 ? addressRaw : null;
+    const submit = store.apply({ ...c0, note, addressLabel }, { action: 'SUBMIT', evidence: claimed.refs, classGuess, sizeBand, trace }, actor, now, 0);
     if ('ok' in submit) return sendFail(res, httpStatus(submit.code), submit.code, submit.message, submit.rule);
 
     // SYSTEM screening: detection result and routing. It ends in TRIAGE, never in ACCEPTED (SYS-3).
@@ -1453,6 +1456,48 @@ export function registerV5Routes(router: Router, options: V5Options): V5Runtime 
     res.type('text/plain; charset=utf-8').setHeader('Content-Disposition', `attachment; filename="draf-pengaduan-${c.publicCode}.txt"`);
     res.send(text);
   });
+
+  // C-9 as a printable PDF: same facts and the same 409 rule as the text draft, printed by Chromium.
+  // Cached per (code, last event, days waiting), so repeat downloads do not start a new browser.
+  router.get('/api/v5/public/track/:code/complaint-draft.pdf', publicHeavyLimit, asyncRoute(async (req, res) => {
+    const c = store.byPublicCode(req.params.code);
+    if (!c) return sendFail(res, 404, 'NOT_FOUND', 'No report has this code.');
+    const now = caseNow(c);
+    const ladder = ladderStatus(c, now);
+    if (ladder.level !== 'COMPLAINT' && c.agencyId) return sendFail(res, 409, 'INVALID_TRANSITION', 'A complaint draft opens after 30 days without handling.');
+    const events = store.eventsFor(c.id, c.chainId);
+    const lastSeq = events[events.length - 1]?.seq ?? 0;
+    const cacheDir = path.join(dir, 'documents', 'complaint-drafts');
+    const cacheFile = path.join(cacheDir, `${c.publicCode}-s${lastSeq}-d${ladder.daysWaiting}.pdf`);
+    const send = (pdf: Buffer) => {
+      res.setHeader('Content-Disposition', `attachment; filename="draf-pengaduan-${c.publicCode}.pdf"`);
+      res.setHeader('Cache-Control', 'no-store');
+      res.type('application/pdf').send(pdf);
+    };
+    if (fs.existsSync(cacheFile)) return send(fs.readFileSync(cacheFile));
+    try {
+      const trackUrl = trackPageUrl(originOf(req), c.publicCode);
+      const timeline = publicCaseView(c, now, events).timeline;
+      const dir_ = c.routing?.officeId ? directory.get(c.routing.officeId) : undefined;
+      const photo = c.evidence.find((e) => e.kind === 'OVERVIEW' || e.kind === 'TRACE_POINT' || e.kind === 'CLOSEUP');
+      const photoFile = photo ? capture.imagePath(photo.id) : null;
+      const photoDataUrl = photoFile && fs.existsSync(photoFile) ? `data:image/jpeg;base64,${fs.readFileSync(photoFile).toString('base64')}` : null;
+      const values = buildComplaintPlaceholders({
+        c, daysWaiting: ladder.daysWaiting, timeline, trackUrl, now: new Date().toISOString(),
+        office: { name: c.routing?.officeName ?? null, address: dir_?.address || null },
+        photoDataUrl
+      }, await qrFor(trackUrl));
+      const html = renderTemplate(values, COMPLAINT_TEMPLATE_REL);
+      const banned = reportProblems(html);
+      if (banned.length > 0) throw new Error(`neutral wording check failed: ${banned.join(', ')}`);
+      const pdf = await htmlToPdf(html, path.join(dir, 'tmp'), new Date().toISOString());
+      fs.mkdirSync(cacheDir, { recursive: true });
+      fs.writeFileSync(cacheFile, pdf);
+      return send(pdf);
+    } catch (e) {
+      return sendFail(res, 503, 'DOCUMENT_FAILED', `The draft could not be printed: ${(e as Error).message}`);
+    }
+  }));
 
   router.get('/api/v5/public/chain/:chainId/verify', publicHeavyLimit, (req, res) => {
     const chainId = req.params.chainId as ChainId;

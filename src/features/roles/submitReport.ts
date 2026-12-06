@@ -44,6 +44,8 @@ export interface ReportSubmission {
   classGuess: string | null;
   sizeBand: string | null;
   note: string;
+  /** Road-level address from the map lookup (road, area, city); optional. */
+  addressLabel?: string | null;
   trace: { points: { lat: number; lon: number; accuracyM: number; t: number }[] } | null;
 }
 
@@ -97,6 +99,7 @@ export async function submitReport(r: ReportSubmission): Promise<SubmittedReport
     classGuess: r.classGuess,
     sizeBand: r.sizeBand,
     note: r.note,
+    addressLabel: r.addressLabel ?? null,
     tracePoints: r.trace?.points
   }, idempotencyKey);
 }

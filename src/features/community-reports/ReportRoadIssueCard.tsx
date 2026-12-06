@@ -1007,6 +1007,7 @@ export const ReportRoadIssueCard: React.FC<ReportRoadIssueCardProps> = ({
         classGuess: damageChoice.taxonomyCode ?? null,
         sizeBand: effectiveSeverity === 'SEVERE' || effectiveSeverity === 'CRITICAL' ? 'L' : effectiveSeverity === 'MODERATE' ? 'M' : 'S',
         note: notes.trim(),
+        addressLabel: reportLocation.address?.trim() || null,
         trace: longTrace ? { points: longTrace.points } : null
       });
       setCreatedReportId(sent.publicCode);

@@ -259,9 +259,9 @@ export function buildPlaceholders(input: RenderInput, qrDataUrl: string): Record
   };
 }
 
-export function renderTemplate(values: Record<string, string>): string {
-  const raw = readReferenceText(TEMPLATE_REL);
-  if (raw === null) throw new Error(`Report template ${TEMPLATE_REL} is not installed`);
+export function renderTemplate(values: Record<string, string>, templateRel: string = TEMPLATE_REL): string {
+  const raw = readReferenceText(templateRel);
+  if (raw === null) throw new Error(`Report template ${templateRel} is not installed`);
   const template = raw.replace(/<!--[\s\S]*?-->/g, '');
   const missing = new Set<string>();
   const html = template.replace(/\{\{([a-z_]+)\}\}/g, (_m, name: string) => {
@@ -327,3 +327,83 @@ export const documentVerifyUrl = (origin: string, docId: string, basePath = norm
 export const qrFor = (url: string) => QRCode.toDataURL(url, { margin: 1, width: 240, errorCorrectionLevel: 'M' });
 
 export const stateLabel = (c: V5Case) => (c.state ? V5_STATE_LABELS[c.state].en : 'New');
+
+// ---- Citizen complaint draft (C-9) ------------------------------------------------------------
+export const COMPLAINT_TEMPLATE_REL = 'v5/templates/complaint_draft.html';
+
+/** Public track page of a report, printed in the complaint letter and its QR code. */
+export const trackPageUrl = (origin: string, publicCode: string, basePath = normalizeBasePath(process.env.VITE_BASE_PATH)) =>
+  `${origin.replace(/\/+$/, '')}${basePath}lacak/${encodeURIComponent(publicCode)}/`;
+
+const LETTER_DATE = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
+
+const DAMAGE_ID: Record<string, string> = {
+  POTHOLE: 'Lubang', ALLIGATOR: 'Retak buaya', ALLIGATOR_CRACK: 'Retak buaya', BLOCK_CRACK: 'Retak blok',
+  LONG_CRACK: 'Retak memanjang', LONGITUDINAL_CRACK: 'Retak memanjang', TRANS_CRACK: 'Retak melintang', TRANSVERSE_CRACK: 'Retak melintang',
+  EDGE_CRACK: 'Retak tepi', EDGE_BREAK: 'Tepi jalan rusak', RUTTING_DEPRESSION: 'Amblas / alur', RAVELLING: 'Permukaan terkelupas',
+  PATCH_FAILURE: 'Tambalan rusak', SEVERE_BREAKUP: 'Rusak berat', OTHER_ROAD_DAMAGE: 'Kerusakan jalan lainnya'
+};
+
+const SEVERITY_ID: Record<string, string> = { S: 'Ringan', T1: 'Ringan', M: 'Sedang', T2: 'Sedang', L: 'Parah', T3: 'Parah' };
+
+/** City for the letter's place line: the last part of the road-level address, when there is one. */
+const placeOf = (address: string | null | undefined) => {
+  const parts = (address ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : null;
+};
+
+/** What the automatic photo check recorded, in neutral words. Never presented as a verdict. */
+function screeningLine(c: V5Case): string {
+  const s = c.screening;
+  if (!s) return 'Tidak tercatat';
+  if (s.status === 'MODEL_UNAVAILABLE') return 'Pemeriksaan otomatis tidak tersedia saat laporan dikirim';
+  const score = typeof s.score === 'number' ? ` (keyakinan model ${Math.round(s.score * 100)}%)` : '';
+  const demo = s.status === 'DEMO' ? ' [mode demo]' : '';
+  return `${s.label ?? 'Tanpa label'}${score}${demo}`;
+}
+
+export interface ComplaintInput {
+  c: V5Case;
+  daysWaiting: number;
+  timeline: { label: string; at: string; role: string }[];
+  trackUrl: string;
+  now: string;
+  /** Recipient office as routed; null address when the directory has no verified one. */
+  office: { name: string | null; address: string | null };
+  /** Public, already-blurred evidence photo as a data: URL, or null when the report has none. */
+  photoDataUrl: string | null;
+}
+
+export function buildComplaintPlaceholders(input: ComplaintInput, qrDataUrl: string): Record<string, string> {
+  const { c, daysWaiting, timeline, trackUrl, now, office, photoDataUrl } = input;
+  const referral = !c.agencyId || !office.name || /referral/i.test(office.name);
+  const recipient = referral
+    ? '<strong>Pengelola SP4N-LAPOR!</strong><br>c.q. Instansi penyelenggara jalan yang berwenang'
+    : `<strong>${esc(office.name)}</strong>${office.address ? `<br>${esc(office.address)}` : ''}`;
+  const items = timeline.map((t) => `<tr><td>${esc(wib(t.at))}</td><td>${esc(t.label)}</td><td>${esc(ROLE_ID[t.role] ?? 'Petugas')}</td></tr>`);
+  return {
+    public_code: esc(c.publicCode),
+    letter_date: esc(LETTER_DATE.format(new Date(now))),
+    generated_at: esc(wib(now)),
+    recipient_block: recipient,
+    letter_place: esc(placeOf(c.addressLabel) ?? 'Dibuat secara elektronik'),
+    report_date: esc(wib(c.createdAt)),
+    address: esc(c.addressLabel || c.routing?.segmentName || 'Alamat belum diketahui; lihat titik lokasi'),
+    severity: esc(c.sizeBand ? SEVERITY_ID[c.sizeBand] ?? c.sizeBand : 'Belum ditentukan'),
+    summary: esc(c.note?.trim() || 'Tidak ada uraian tambahan dari pelapor.'),
+    location: esc(`${(c.location.latE6 / 1e6).toFixed(5)}, ${(c.location.lonE6 / 1e6).toFixed(5)}`),
+    accuracy: esc(Math.round(c.location.accuracyM)),
+    segment_name: esc(c.routing?.segmentName ?? 'Belum diketahui'),
+    office_name: esc(office.name ?? '-'),
+    damage_class: esc(c.damageClass ? DAMAGE_ID[c.damageClass] ?? c.damageClass : 'Dipilih pelapor tanpa kode model'),
+    screening: esc(screeningLine(c)),
+    state_label: esc(c.state ? V5_STATE_LABELS[c.state].id : '-'),
+    days_waiting: esc(daysWaiting),
+    timeline_rows: items.length > 0 ? items.join('') : '<tr><td colspan="3">Belum ada peristiwa tercatat.</td></tr>',
+    photo_block: photoDataUrl
+      ? `<figure class="photo"><img src="${photoDataUrl}" alt=""><figcaption>Foto laporan ${esc(c.publicCode)}. Wajah disamarkan otomatis sebelum disimpan; foto asli tidak disertakan.</figcaption></figure>`
+      : '<p class="muted">Laporan ini tidak memiliki foto publik.</p>',
+    track_qr: qrDataUrl,
+    track_url: esc(trackUrl)
+  };
+}
