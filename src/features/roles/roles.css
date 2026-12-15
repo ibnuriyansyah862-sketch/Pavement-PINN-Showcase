@@ -286,3 +286,61 @@ code { font-size: 0.8rem; word-break: break-all; }
 @media (prefers-reduced-motion: reduce) { .v5-pavi, .pp-float-soft, .v6-stat-num { animation: none; } .v5-list button { transition: none; } }
 .v6-actions { margin: 8px 0; padding-left: 20px; display: grid; gap: 8px; }
 .v6-actions li > * { display: block; }
+
+/* ---- v7: Ringkasan kerusakan (halaman lacak). Menyesuaikan lebar kartu, bukan lebar layar. ---- */
+.v7-sum { --sum-accent: #a1a1aa; --sum-soft: rgba(255, 255, 255, .06); container-type: inline-size; display: flex; flex-direction: column; gap: 14px; border-color: color-mix(in srgb, var(--sum-accent) 40%, transparent); }
+.v7-sum--low { --sum-accent: #d4d4d8; --sum-soft: rgba(212, 212, 216, .10); }
+.v7-sum--mid { --sum-accent: var(--pp-signal); --sum-soft: rgba(255, 214, 10, .12); }
+.v7-sum--high { --sum-accent: var(--pp-cone-text); --sum-soft: rgba(255, 154, 92, .14); }
+.v7-sum-eyebrow { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pp-text-2); }
+.v7-sum-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.v7-sum-main, .v7-sum-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.v7-sum-head { display: flex; gap: 12px; align-items: center; }
+.v7-sum-icon { width: 52px; height: 52px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--sum-soft); color: var(--sum-accent); }
+.v7-sum-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v7-sum-type { margin: 0; font-size: 1.5rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.v7-sum-sub { margin: 0; font-size: .9rem; color: #d4d4d8; }
+.v7-sum-sev { color: var(--sum-accent); }
+.v7-sum-meter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.v7-sum-step { display: flex; flex-direction: column; gap: 4px; }
+.v7-sum-bar { height: 6px; border-radius: 3px; background: #2a2f37; }
+.v7-sum-bar.is-on { background: var(--sum-accent); }
+.v7-sum-step-label { font-size: .72rem; color: var(--pp-text-2); }
+.v7-sum-step-label.is-current { color: var(--pp-text); font-weight: 700; }
+.v7-sum-text { margin: 0; font-size: .95rem; line-height: 1.5; color: #e4e4e7; }
+.v7-sum-warn { margin: 0; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255, 154, 92, .10); color: #ffb88a; font-weight: 600; font-size: .9rem; }
+.v7-sum-warn svg { flex: none; }
+.v7-sum-place { display: flex; gap: 10px; align-items: flex-start; color: var(--pp-signal); }
+.v7-sum-place svg { flex: none; margin-top: 2px; }
+.v7-sum-road { margin: 0; font-size: 1rem; font-weight: 700; color: var(--pp-text); overflow-wrap: anywhere; }
+.v7-sum-area { margin: 0; font-size: .9rem; color: var(--pp-text-2); }
+.v7-sum-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.v7-sum-facts > div { background: var(--pp-bg-sunk); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v7-sum-facts dt { font-size: .72rem; color: var(--pp-text-2); }
+.v7-sum-facts dd { margin: 0; font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; }
+.v7-sum-foot { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--pp-line); padding-top: 12px; }
+.v7-sum-source, .v7-sum-private { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: .85rem; line-height: 1.45; }
+.v7-sum-source { color: #d4d4d8; }
+.v7-sum-private { color: var(--pp-text-2); }
+.v7-sum-private svg { flex: none; margin-top: 3px; }
+.v7-dot { width: 8px; height: 8px; border-radius: 4px; flex: none; margin-top: 6px; background: var(--pp-text-2); }
+.v7-dot--blue { background: var(--pp-physics-text); }
+.v7-dot--green { background: var(--pp-green-text); }
+.v7-sum-details { border-radius: 14px; border: 1px solid var(--pp-line-strong); }
+.v7-sum-details summary { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 12px; cursor: pointer; font-weight: 600; font-size: .9rem; list-style: none; }
+.v7-sum-details summary::-webkit-details-marker { display: none; }
+.v7-sum-details[open] summary { border-bottom: 1px solid var(--pp-line); }
+.v7-sum-details ul { margin: 0; padding: 12px 14px 14px 30px; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; line-height: 1.45; color: #d4d4d8; }
+
+/* Kartu lebar (tablet, laptop, desktop): jenis di kiri, lokasi dan fakta di kanan. */
+@container (min-width: 600px) {
+  .v7-sum-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .v7-sum-type { font-size: 1.75rem; }
+  .v7-sum-foot { flex-direction: row; justify-content: space-between; gap: 16px; }
+  .v7-sum-details { align-self: flex-start; min-width: 260px; }
+}
+/* Kartu sempit (HP kecil): fakta jadi dua kolom agar angka tidak terpotong. */
+@container (max-width: 340px) {
+  .v7-sum-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v7-sum-facts > div:nth-child(3) { grid-column: span 2; }
+}

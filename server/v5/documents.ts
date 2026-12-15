@@ -16,6 +16,7 @@ import { normalizeBasePath } from '../../src/constants/deployment';
 import { INPUT_NO_MARKER_LABEL, sizeDisplayKind } from '../../src/domain/v5/measurementLabel';
 import type { ChainEvent } from './chain';
 import { readReferenceText } from '../runtime/referenceData';
+import { damageLabel } from '../../src/domain/v5/damageWords';
 
 const ROOT = process.cwd();
 const TEMPLATE_REL = 'v5/templates/audit_report_independent.html';
@@ -337,12 +338,6 @@ export const trackPageUrl = (origin: string, publicCode: string, basePath = norm
 
 const LETTER_DATE = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
 
-const DAMAGE_ID: Record<string, string> = {
-  POTHOLE: 'Lubang', ALLIGATOR: 'Retak buaya', ALLIGATOR_CRACK: 'Retak buaya', BLOCK_CRACK: 'Retak blok',
-  LONG_CRACK: 'Retak memanjang', LONGITUDINAL_CRACK: 'Retak memanjang', TRANS_CRACK: 'Retak melintang', TRANSVERSE_CRACK: 'Retak melintang',
-  EDGE_CRACK: 'Retak tepi', EDGE_BREAK: 'Tepi jalan rusak', RUTTING_DEPRESSION: 'Amblas / alur', RAVELLING: 'Permukaan terkelupas',
-  PATCH_FAILURE: 'Tambalan rusak', SEVERE_BREAKUP: 'Rusak berat', OTHER_ROAD_DAMAGE: 'Kerusakan jalan lainnya'
-};
 
 const SEVERITY_ID: Record<string, string> = { S: 'Ringan', T1: 'Ringan', M: 'Sedang', T2: 'Sedang', L: 'Parah', T3: 'Parah' };
 
@@ -395,7 +390,7 @@ export function buildComplaintPlaceholders(input: ComplaintInput, qrDataUrl: str
     accuracy: esc(Math.round(c.location.accuracyM)),
     segment_name: esc(c.routing?.segmentName ?? 'Belum diketahui'),
     office_name: esc(office.name ?? '-'),
-    damage_class: esc(c.damageClass ? DAMAGE_ID[c.damageClass] ?? c.damageClass : 'Dipilih pelapor tanpa kode model'),
+    damage_class: esc(c.damageClass ? damageLabel(c.damageClass) : 'Dipilih pelapor tanpa kode model'),
     screening: esc(screeningLine(c)),
     state_label: esc(c.state ? V5_STATE_LABELS[c.state].id : '-'),
     days_waiting: esc(daysWaiting),

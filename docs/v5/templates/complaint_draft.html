@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!--
+  Surat Pengaduan warga (C-9) sebagai PDF, format surat pengaduan resmi pada umumnya.
+  Aturan file ini:
+  - Bukan naskah dinas: tanpa kop instansi, lambang atau logo pemerintah.
+  - Hanya fakta tercatat dan kata netral: pemeriksa kata terlarang dijalankan atas teks hasil render.
+  - Foto yang boleh masuk hanya foto publik yang sudah disamarkan ({{photo_block}}), tidak pernah foto asli.
+  - Warga melapor tanpa login dan tanpa identitas: surat ini tidak meminta nama, alamat rumah atau tanda tangan.
+    Semua isian (alamat jalan, jenis, keparahan, uraian) terisi otomatis dari laporan dan ringkasan AI.
+  - Setiap {{placeholder}} wajib diisi oleh buildComplaintPlaceholders() di server/v5/documents.ts.
+  Nilai datang sudah di-escape; placeholder *_block dan *_rows berisi HTML siap pakai.
+  Tampilan (CSS, urutan, kalimat) boleh diubah di sini tanpa menyentuh kode server.
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Surat Pengaduan Kerusakan Jalan {{public_code}}</title>
+<style>
+  @font-face { font-family: "Barlow"; src: url("fonts/Barlow-Regular.ttf") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf") format("truetype"); font-weight: 600; }
+  @page { size: A4; margin: 15mm 20mm 14mm 25mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Times New Roman", "Liberation Serif", "DejaVu Serif", serif; font-size: 10.5pt; line-height: 1.35; color: #111; }
+  .draft { font-family: "Barlow", Arial, sans-serif; font-size: 8pt; color: #7c2d12; border: 1px solid #c2410c; background: #fff7ed; padding: 4px 8px; margin-bottom: 10px; }
+  .place-date { text-align: right; margin-bottom: 8px; }
+  table.meta { border-collapse: collapse; margin-bottom: 10px; }
+  table.meta td { padding: 0 6px 0 0; vertical-align: top; }
+  table.meta td:first-child { width: 22mm; }
+  .to { margin-bottom: 10px; }
+  p { margin: 0 0 6px; text-align: justify; }
+  table.ident, table.facts { border-collapse: collapse; margin: 2px 0 6px 8mm; }
+  table.ident td, table.facts td { padding: 0 6px 0 0; line-height: 1.45; vertical-align: top; }
+  table.ident td:first-child, table.facts td:first-child { width: 52mm; }
+  ol.req { margin: 2px 0 6px 0; padding-left: 14mm; }
+  ol.req li { margin-bottom: 1px; text-align: justify; }
+  .sign { width: 70mm; margin-left: auto; margin-top: 8px; text-align: center; page-break-inside: avoid; }
+  .sign .space { height: 6mm; }
+  p.summary { margin: 0 0 8px 8mm; padding: 4px 8px; border-left: 3px solid #999; background: #f6f6f6; font-style: italic; }
+  .page-break { page-break-before: always; }
+  h2 { font-size: 12pt; text-align: center; margin: 0 0 2px; text-decoration: underline; }
+  .sub { text-align: center; margin-bottom: 14px; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; }
+  table.timeline { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+  table.timeline th, table.timeline td { border: 1px solid #888; padding: 4px 6px; text-align: left; vertical-align: top; }
+  table.timeline th { background: #f0f0f0; }
+  figure.photo { margin: 0; text-align: center; }
+  figure.photo img { max-width: 100%; max-height: 105mm; border: 1px solid #999; }
+  figcaption { font-size: 9.5pt; color: #444; margin-top: 4px; }
+  .verify { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-size: 10pt; }
+  .verify img { width: 28mm; height: 28mm; }
+  .muted { color: #555; }
+  .foot { margin-top: 14px; font-family: "Barlow", Arial, sans-serif; font-size: 8pt; color: #666; border-top: 1px solid #ccc; padding-top: 4px; }
+</style>
+</head>
+<body>
+  <div class="draft">Dibuat otomatis oleh aplikasi PAVEMENT-PINN dari laporan warga. Periksa sebelum dikirim. Tidak dikirim otomatis dan bukan naskah dinas.</div>
+
+  <div class="place-date">{{letter_place}}, {{letter_date}}</div>
+
+  <table class="meta">
+    <tr><td>Nomor</td><td>:</td><td>-</td></tr>
+    <tr><td>Lampiran</td><td>:</td><td>1 (satu) berkas</td></tr>
+    <tr><td>Perihal</td><td>:</td><td><strong>Pengaduan Kerusakan Jalan (Kode Laporan {{public_code}})</strong></td></tr>
+  </table>
+
+  <div class="to">
+    Kepada Yth.<br>
+    {{recipient_block}}<br>
+    di Tempat
+  </div>
+
+  <p>Dengan hormat,</p>
+  <p>Melalui surat ini, warga pengguna aplikasi PAVEMENT-PINN menyampaikan pengaduan atas kerusakan jalan yang telah dilaporkan dengan rincian sebagai berikut:</p>
+  <table class="facts">
+    <tr><td>Kode laporan</td><td>:</td><td>{{public_code}}</td></tr>
+    <tr><td>Tanggal laporan diterima</td><td>:</td><td>{{report_date}}</td></tr>
+    <tr><td>Alamat lokasi</td><td>:</td><td>{{address}}</td></tr>
+    <tr><td>Titik lokasi (lintang, bujur)</td><td>:</td><td>{{location}} (akurasi GPS sekitar {{accuracy}} m)</td></tr>
+    <tr><td>Ruas jalan menurut sistem</td><td>:</td><td>{{segment_name}}</td></tr>
+    <tr><td>Jenis kerusakan</td><td>:</td><td>{{damage_class}}</td></tr>
+    <tr><td>Tingkat keparahan (sementara)</td><td>:</td><td>{{severity}}</td></tr>
+    <tr><td>Pemeriksaan foto otomatis</td><td>:</td><td>{{screening}}</td></tr>
+    <tr><td>Instansi tujuan menurut sistem</td><td>:</td><td>{{office_name}}</td></tr>
+    <tr><td>Status saat ini</td><td>:</td><td>{{state_label}}</td></tr>
+    <tr><td>Lama menunggu</td><td>:</td><td>{{days_waiting}} hari sejak laporan diterima</td></tr>
+  </table>
+
+  <p>Uraian kerusakan (ringkasan otomatis dari foto, belum diverifikasi di lapangan):</p>
+  <p class="summary">{{summary}}</p>
+
+  <p>Sehubungan dengan hal tersebut, kami memohon agar Bapak/Ibu berkenan:</p>
+  <ol class="req">
+    <li>melakukan pemeriksaan lapangan pada lokasi tersebut;</li>
+    <li>memberikan informasi mengenai rencana dan jadwal penanganannya; dan</li>
+    <li>memasang tanda peringatan atau pengamanan sementara apabila kerusakan membahayakan pengguna jalan.</li>
+  </ol>
+  <p>Surat ini disusun dari fakta yang tercatat di aplikasi dan tidak dimaksudkan sebagai tuduhan terhadap pihak mana pun. Perkembangan laporan dapat dipantau melalui halaman lacak pada lampiran.</p>
+  <p>Demikian pengaduan ini disampaikan. Atas perhatian dan tindak lanjut Bapak/Ibu, diucapkan terima kasih.</p>
+
+  <div class="sign">
+    Hormat kami,
+    <div class="space"></div>
+    <strong>Pelapor</strong><br>
+    <span class="muted">Warga pengguna PAVEMENT-PINN<br>(laporan tanpa identitas, kode {{public_code}})</span>
+  </div>
+
+
+  <div class="page-break"></div>
+  <h2>LAMPIRAN</h2>
+  <div class="sub">Surat Pengaduan Kerusakan Jalan, Kode Laporan {{public_code}}</div>
+
+  <h3>A. Foto kerusakan</h3>
+  {{photo_block}}
+
+  <h3>B. Perjalanan laporan</h3>
+  <table class="timeline">
+    <tr><th style="width:38mm">Waktu</th><th>Peristiwa</th><th style="width:34mm">Oleh</th></tr>
+    {{timeline_rows}}
+  </table>
+
+  <h3>C. Halaman lacak</h3>
+  <div class="verify">
+    <img src="{{track_qr}}" alt="">
+    <div>Pindai kode QR atau buka tautan berikut untuk melihat status terkini laporan ini:<br><strong>{{track_url}}</strong></div>
+  </div>
+
+  <div class="foot">Dibuat otomatis oleh aplikasi PAVEMENT-PINN pada {{generated_at}}. Kanal pengaduan publik: SP4N-LAPOR! (lapor.go.id) atau Ombudsman RI (ombudsman.go.id).</div>
+</body>
+</html>

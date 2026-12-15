@@ -6,8 +6,12 @@ import { Capture, apiUrl } from './Capture';
 import { Card, Chip, Confidence, ErrorNote, Ladder, Timeline, dateOnly, useAction, useLoad, type LadderView, type TimelineItem } from './ui';
 import { V5_STATE_LABELS, type V5State } from '../../domain/v5/model';
 import { ROAD_STATUS_WORD, type HandledBy } from '../road-owner/RoadOwnerCard';
+import { DamageSummary } from './DamageSummary';
+import type { PublicDamageSummary } from '../../domain/v5/publicSummary';
 
 export interface PublicCase {
+  /** Ringkasan kerusakan publik; tidak ada pada respons server lama. */
+  summary?: PublicDamageSummary;
   publicCode: string;
   state: string;
   stateLabel: string;
@@ -87,6 +91,8 @@ export function TrackPage({ code }: { code: string }) {
         {role === 'CITIZEN' && data.reviewStatus === 'UNDER_REVIEW' && <p className="v5-caption">Laporan sedang diperiksa petugas. Informasi pemeriksaan internal tidak ditampilkan di halaman publik.</p>}
         {data.warrantyFlag && <p className="v5-warn">Kerusakan muncul lagi dalam masa pemeliharaan. Instansi diminta memeriksa.</p>}
       </Card>
+
+      {data.summary && <DamageSummary summary={data.summary} />}
 
       {data.photos.length > 0 && (
         <Card title="Foto">

@@ -58,6 +58,7 @@ import { reviewActionAllowed, type ReviewAction } from './reviewPolicy';
 import { asyncRoute } from '../http/asyncRoute';
 import { loginBadgeUrl, publicOrigin } from '../http/publicLinks';
 import { publicCoordinate } from '../../src/domain/v5/publicCoordinates';
+import { buildPublicSummary } from '../../src/domain/v5/publicSummary';
 
 const SESSION_HOURS = 8;
 
@@ -229,6 +230,8 @@ export function publicCaseView(c: V5Case, now: string, events: ChainEvent[] = []
     now,
     // Only event types with a public label: location checks, risk reviews, original-photo access and
     // other internal events stay with staff, and no raw code reaches the citizen.
+    // Public damage summary: structured fields only, never the reporter's note or identity.
+    summary: buildPublicSummary(c, events),
     timeline: events.filter((e) => e.type !== 'case.screening_started' && Object.hasOwn(EVENT_LABEL, e.type)).map((e) => ({ type: e.type, label: EVENT_LABEL[e.type] ?? e.type, at: e.server_received_at, role: e.actor.role, hash: e.event_hash.slice(0, 12), state: e.refs.next_state ? V5_STATE_LABELS[e.refs.next_state as keyof typeof V5_STATE_LABELS]?.en ?? null : null }))
   };
 }
@@ -688,7 +691,7 @@ export function registerV5Routes(router: Router, options: V5Options): V5Runtime 
     const classGuess = typeof body.classGuess === 'string' && /^[A-Z][A-Z_]{2,39}$/.test(body.classGuess) ? body.classGuess : null;
     const sizeBand = typeof body.sizeBand === 'string' && ['S', 'M', 'L', 'T1', 'T2', 'T3'].includes(body.sizeBand) ? body.sizeBand : null;
     // Road-level address from the device's map lookup: kept short, plain text, neutral words only.
-    const addressRaw = typeof body.addressLabel === 'string' ? body.addressLabel.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    const addressRaw = typeof body.addressLabel === 'string' ? body.addressLabel.replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
     const addressLabel = addressRaw && bannedWordsIn(addressRaw).length === 0 ? addressRaw : null;
     const submit = store.apply({ ...c0, note, addressLabel }, { action: 'SUBMIT', evidence: claimed.refs, classGuess, sizeBand, trace }, actor, now, 0);
     if ('ok' in submit) return sendFail(res, httpStatus(submit.code), submit.code, submit.message, submit.rule);

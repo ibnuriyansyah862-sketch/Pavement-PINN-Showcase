@@ -99,6 +99,10 @@ test('an agency not connected: public case, a LAPOR! draft at once, and in no in
   const track = (await call(`/api/v5/public/track/${made.publicCode}`)).body.data;
   assert.equal(track.handledBy.connected, false);
   assert.equal(track.complaintDraftAvailable, true);
+  assert.equal(track.summary.damageCode, 'POTHOLE');
+  assert.equal(track.summary.referral, true);
+  assert.deepEqual(track.summary.address, { road: 'Jalan Uji', area: 'Kebayoran, Jakarta Selatan' }, 'tags stripped, road level only');
+  assert.ok(!JSON.stringify(track.summary).includes('Teridentifikasi'), 'the note never reaches the public summary');
   const draft = await call(`/api/v5/public/track/${made.publicCode}/complaint-draft`);
   assert.equal(draft.status, 200);
   assert.match(draft.body, /SP4N-LAPOR!/);
