@@ -1,4 +1,4 @@
-# SPEC §6: automatic HTTPS (Let's Encrypt) for the domain in .env (DOMAIN=lapor.contoh.id).
+# SPEC §6: automatic HTTPS (Let's Encrypt) for the domain in .env (DOMAIN=pavementpinn.com).
 {$DOMAIN} {
 	encode zstd gzip
 	@v5api path /api/v5/*

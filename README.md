@@ -74,7 +74,7 @@ Open the local URL printed by Vite. Configure optional inference or external ser
 
 ## Deployment status (updated 2026-12-16)
 
-Target: one VPS running Docker Compose (`app`, `inference`, `caddy`) with automatic HTTPS on `pavepin.my.id`. HTTPS is required because browsers only allow camera and GPS on secure origins.
+Target: one VPS running Docker Compose (`app`, `inference`, `caddy`) with automatic HTTPS on `pavementpinn.com`. HTTPS is required because browsers only allow camera and GPS on secure origins.
 
 **Server checked**
 
@@ -88,7 +88,7 @@ Target: one VPS running Docker Compose (`app`, `inference`, `caddy`) with automa
 
 **Done**
 
-- DNS: the `A` record for `pavepin.my.id` points to the server and nothing else. The panel's proxy toggle is off and the TTL is 15 minutes (the free-plan minimum). The `www` record is not served by Caddy and should not be shared.
+- Domain target: `pavementpinn.com`. Verify its `A` record points to the VPS before starting Caddy; `www.pavementpinn.com` is not served by the current Caddy configuration.
 - Firewall (UFW) is active with only OpenSSH, 80/tcp and 443/tcp allowed.
 - Docker 29.10.1 and Docker Compose v5.8.1 are installed.
 - Code is cloned to `/opt/pavement-pinn` at tag `v1.0.0-rc2` (commit `0eaa3e1`, the same commit used in the local tests).
@@ -97,12 +97,12 @@ Target: one VPS running Docker Compose (`app`, `inference`, `caddy`) with automa
 **Remaining, in order**
 
 1. Confirm the `volumes:` block in `docker-compose.yml` declares both `caddy_data` and `v5_deletion_ledger`.
-2. Confirm the `Dockerfile` builds with `VITE_BASE_PATH=/`, and that the server `.env` has no `VITE_BASE_PATH` line and exactly one each of `DOMAIN`, `SESSION_SECRET`, `DEMO_AUTH=false`, `PUBLIC_URL=https://pavepin.my.id` (no trailing slash) and `OTS_ENABLED=false`. No spaces around `=`, and no `#` text left uncommented.
+2. Confirm the `Dockerfile` builds with `VITE_BASE_PATH=/`, and that the server `.env` has no `VITE_BASE_PATH` line and exactly one each of `DOMAIN=pavementpinn.com`, `SESSION_SECRET`, `DEMO_AUTH=false`, `PUBLIC_URL=https://pavementpinn.com` (no trailing slash) and `OTS_ENABLED=false`. No spaces around `=`, and no `#` text left uncommented.
 3. Create the audit signing key (`secrets/audit_signing_key.pem`, mode 400) and back it up off the server. It cannot be recreated.
 4. Build inside `tmux` so an SSH drop does not kill it: `docker compose build 2>&1 | tee build.log` (10 to 30 minutes).
 5. Create the deletion ledger once, before the first start (otherwise the server stops with `CASE_DELETION_LEDGER_MISSING`).
 6. Start with `docker compose -f docker-compose.yml -f docker-compose.audit-key.yml up -d`, only after DNS resolves correctly, and check the Caddy log for the certificate. Do not retry `up` repeatedly; repeated failed certificate attempts can trigger Let's Encrypt rate limits.
-7. Create the first Operations Manager with `bootstrap-agency` (the sign-in code is shown once), record the audit-key fingerprint, then run `npm run smoke -- https://pavepin.my.id --expect-key <fingerprint>` from another machine.
+7. Create the first Operations Manager with `bootstrap-agency` (the sign-in code is shown once), record the audit-key fingerprint, then run `npm run smoke -- https://pavementpinn.com --expect-key <fingerprint>` from another machine.
 8. Test from a phone on mobile data: sign in, then file a report with a photo (camera and GPS over HTTPS).
 9. Generate a PDF from a test case, scan its QR code with a phone and verify it (see [PDF reports](#pdf-reports-generate-download-verify)). This has not been tested inside Docker yet.
 10. Replace the shared team SSH key with a personal key, and set up daily off-server backups of `data/`, `secrets/`, `.env` and the deletion-ledger volume (see `docs/HANDOFF_VPS_ID.md` section 6).
@@ -140,7 +140,7 @@ Staff can turn a case into a signed audit PDF and anyone can check that a PDF is
 
 | Setting | Why it matters |
 | --- | --- |
-| `PUBLIC_URL` (for example `https://pavepin.my.id`, no trailing slash) | Used for the QR code. If it is empty or wrong, QR codes point to the wrong address. Old PDFs keep the address they were printed with, so use a fixed domain rather than a temporary tunnel address. |
+| `PUBLIC_URL` (for example `https://pavementpinn.com`, no trailing slash) | Used for the QR code. If it is empty or wrong, QR codes point to the wrong address. Old PDFs keep the address they were printed with, so use a fixed domain rather than a temporary tunnel address. |
 | `PLAYWRIGHT_CHROMIUM_EXECUTABLE` | Path to Chrome/Chromium when running without Docker, for example `C:\Program Files\Google\Chrome\Application\chrome.exe`. Without it **Buat PDF** fails. Set it before `npm run dev` or `npm start`. The Docker image is meant to ship its own Chromium. |
 | Audit signing key (`secrets/audit_signing_key.pem`) | Its fingerprint is printed on every PDF. Back it up off the server; if it is lost it cannot be recreated and earlier PDFs can no longer be matched to a key. |
 | Persistent `data/` and the deletion-ledger volume | The PDF is rebuilt from the case history; do not edit or delete `data/`. |

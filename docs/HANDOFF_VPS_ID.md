@@ -42,10 +42,10 @@ rahasia: [`.env.example`](../.env.example). Jangan pernah commit `.env`.
 
 | Variabel | Wajib? | Contoh | Penjelasan |
 | --- | --- | --- | --- |
-| `DOMAIN` | **wajib** | `lapor.contoh.id` | Domain yang dilayani Caddy (HTTPS otomatis). |
+| `DOMAIN` | **wajib** | `pavementpinn.com` | Domain yang dilayani Caddy (HTTPS otomatis). |
 | `SESSION_SECRET` | **wajib** | (64 karakter hex) | Kunci tanda tangan sesi login, ≥ 32 karakter. Ganti = semua orang login ulang. |
 | `DEMO_AUTH` | **wajib `false`** | `false` | Akun demo tanpa sandi. Image sudah `false`; jangan diubah. |
-| `PUBLIC_URL` | disarankan | `https://lapor.contoh.id` | Alamat yang dicetak di QR laporan PDF dan badge kode. Origin saja, tanpa `/` di akhir. |
+| `PUBLIC_URL` | disarankan | `https://pavementpinn.com` | Alamat yang dicetak di QR laporan PDF dan badge kode. Origin saja, tanpa `/` di akhir. |
 | `AUDIT_SIGNING_KEY_FILE` | disarankan | `/run/secrets/audit_signing_key` | Diisi otomatis oleh `docker-compose.audit-key.yml`. Lihat §4. |
 | `AUDIT_SIGNING_KEY_ID` | opsional | `srv-2026-01` | Ganti hanya saat rotasi kunci. |
 | `AUDIT_RETIRED_PUBLIC_KEYS_JSON` | opsional | `{"srv-2026-01":"-----BEGIN PUBLIC KEY-----\n…"}` | Kunci publik lama setelah rotasi, supaya catatan lama tetap terverifikasi. |
@@ -82,7 +82,7 @@ juga tercetak di setiap PDF.
 4. Buku penghapusan, sekali: `docker compose run --rm --no-deps app sh -c 'test -f /deletion-ledger/case-deletions.jsonl || : > /deletion-ledger/case-deletions.jsonl'`
 5. `docker compose -f docker-compose.yml -f docker-compose.audit-key.yml up -d`
 6. OM pertama tiap instansi: `docker compose stop app` lalu `docker compose run --rm --no-deps app node dist/bootstrap-agency.cjs --data-dir /data --id … --name … --kind … --region … --authority … --jurisdiction "…|…|…" --om-name "…"`, lalu `docker compose start app`. Kode masuk tampil sekali; serahkan ke OM. Rincian: `DEPLOY_ID.md` §9.
-7. Dari komputer mana pun: `npm run smoke -- https://lapor.contoh.id --expect-key <sidik-jari>` → harus `OK`.
+7. Dari komputer mana pun: `npm run smoke -- https://pavementpinn.com --expect-key <sidik-jari>` → harus `OK`.
 
 ## 6. Data yang WAJIB dipertahankan dan dicadangkan
 
@@ -122,7 +122,7 @@ docker run --rm -v pavement-pinn_v5_deletion_ledger:/l -v /backup:/b alpine tar 
 1. Cadangan manual (§6).
 2. `git fetch && git checkout <tag baru>` (mis. `v1.0.0-rc1`).
 3. `docker compose -f docker-compose.yml -f docker-compose.audit-key.yml up -d --build`
-4. `npm run smoke -- https://lapor.contoh.id --expect-key <sidik-jari>`.
+4. `npm run smoke -- https://pavementpinn.com --expect-key <sidik-jari>`.
 
 Data ada di volume dan folder `data/`, jadi build ulang image tidak menyentuhnya.
 

@@ -11,7 +11,7 @@ di server yang sama, dan log audit ditandatangani dengan kunci yang disimpan ter
 ## 1. Yang perlu disiapkan
 
 - VPS Ubuntu 22.04 atau 24.04, minimal 4 vCPU dan 8 GB RAM (layanan AI butuh memori).
-- Nama domain, misalnya `lapor.contoh.id`, dengan **A record** yang menunjuk ke IP publik VPS.
+- Domain `pavementpinn.com` dengan **A record** yang menunjuk ke IP publik VPS.
 - Port **80** dan **443** terbuka (untuk HTTPS). Port lain tidak perlu dibuka.
 - Akses SSH ke VPS.
 
@@ -48,10 +48,10 @@ nano .env
 Isi minimal (hapus tanda `#` di depan baris yang dipakai):
 
 ```ini
-DOMAIN=lapor.contoh.id
+DOMAIN=pavementpinn.com
 SESSION_SECRET=<hasil openssl rand -hex 32, minimal 32 karakter>
 DEMO_AUTH=false
-PUBLIC_URL=https://lapor.contoh.id
+PUBLIC_URL=https://pavementpinn.com
 OTS_ENABLED=false
 ```
 
@@ -112,12 +112,12 @@ Tanpa langkah 5: `docker compose up -d --build`.
 
 ```bash
 docker compose ps                                  # app, inference, caddy: running
-curl -s https://lapor.contoh.id/api/health
-curl -s https://lapor.contoh.id/api/health/reference-data
+curl -s https://pavementpinn.com/api/health
+curl -s https://pavementpinn.com/api/health/reference-data
 docker compose logs --tail=50 app
 ```
 
-Buka `https://lapor.contoh.id` di HP. Coba lapor dengan kamera; foto ditolak bila layanan AI mati,
+Buka `https://pavementpinn.com` di HP. Coba lapor dengan kamera; foto ditolak bila layanan AI mati,
 karena wajah harus disamarkan dulu (ini disengaja).
 
 Periksa sidik jari kunci audit yang dipakai server:
