@@ -76,7 +76,7 @@ juga tercetak di setiap PDF.
 
 ## 5. Langkah pemasangan (ringkas)
 
-1. Pasang Docker; `git clone`; `cp .env.example .env`; isi §3.
+1. Pasang Docker; siapkan deploy key baca-saja untuk repo privat dan clone branch VPS sesuai [DEPLOY_ID.md §3](DEPLOY_ID.md#3-ambil-kode); `cp .env.example .env`; isi §3.
 2. Buat kunci audit (§4).
 3. `docker compose build`
 4. Buku penghapusan, sekali: `docker compose run --rm --no-deps app sh -c 'test -f /deletion-ledger/case-deletions.jsonl || : > /deletion-ledger/case-deletions.jsonl'`

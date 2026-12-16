@@ -27,9 +27,33 @@ docker --version && docker compose version
 
 ## 3. Ambil kode
 
+Repository GitHub ini bersifat privat. Buat SSH deploy key khusus VPS dan tambahkan kunci
+publiknya di **Settings → Deploy keys** repository dengan akses baca saja:
+
 ```bash
-git clone https://github.com/muhammadkiro516-netizen/pavement-pinn.git
-cd pavement-pinn
+ssh-keygen -t ed25519 -C "pavementpinn-vps" -f ~/.ssh/pavementpinn_deploy -N ""
+cat ~/.ssh/pavementpinn_deploy.pub
+```
+
+Setelah public key ditambahkan, daftarkan alias SSH:
+
+```bash
+cat >> ~/.ssh/config <<'EOF'
+Host github-pavementpinn
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/pavementpinn_deploy
+  IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config ~/.ssh/pavementpinn_deploy
+```
+
+Jangan salin atau kirim private key (`~/.ssh/pavementpinn_deploy`) ke GitHub, chat, atau repository.
+Clone branch deploy yang berisi pembaruan domain dan aplikasi:
+
+```bash
+git clone --branch ibnu/draf-pengaduan-pdf git@github-pavementpinn:ibnuriyansyah862-sketch/Pavement-PINN-Showcase.git /opt/pavement-pinn
+cd /opt/pavement-pinn
 mkdir -p data
 ```
 

@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -38,7 +38,7 @@ jobs:
         run: npm run build
 
   inference:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: inference
@@ -56,3 +56,24 @@ jobs:
 
       - name: Physics, CV and decision tests
         run: python -m pytest -q
+
+  deployment-images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prepare non-secret Compose environment
+        run: |
+          cat > .env <<'EOF'
+          DOMAIN=pavementpinn.com
+          SESSION_SECRET=ci-placeholder-only-not-a-secret
+          DEMO_AUTH=false
+          PUBLIC_URL=https://pavementpinn.com
+          OTS_ENABLED=false
+          EOF
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build deployment images
+        run: docker compose build app inference

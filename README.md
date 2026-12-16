@@ -91,7 +91,7 @@ Target: one VPS running Docker Compose (`app`, `inference`, `caddy`) with automa
 - Domain target: `pavementpinn.com`. Verify its `A` record points to the VPS before starting Caddy; `www.pavementpinn.com` is not served by the current Caddy configuration.
 - Firewall (UFW) is active with only OpenSSH, 80/tcp and 443/tcp allowed.
 - Docker 29.10.1 and Docker Compose v5.8.1 are installed.
-- Code is cloned to `/opt/pavement-pinn` at tag `v1.0.0-rc2` (commit `0eaa3e1`, the same commit used in the local tests).
+- Existing VPS checkout: `/opt/pavement-pinn` is still at tag `v1.0.0-rc2` (commit `0eaa3e1`), not this private fork's current branch. Before deploying this repo, replace/update that checkout using the read-only deploy-key steps in [docs/DEPLOY_ID.md](docs/DEPLOY_ID.md#3-ambil-kode).
 - `docker-compose.yml` passes `.env` to the `app` service through `env_file`, so `SESSION_SECRET`, `PUBLIC_URL`, `DEMO_AUTH` and `OTS_ENABLED` reach the application. Only `caddy` publishes ports; `inference` is reachable only inside the Compose network.
 
 **Remaining, in order**
